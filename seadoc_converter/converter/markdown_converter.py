@@ -1,6 +1,8 @@
 from html import escape
+from urllib.parse import quote
 
 from html2text import HTML2Text
+from seadoc_converter.config import SEAHUB_SERVICE_URL
 from seadoc_converter.converter.utils import trans_img_path_to_url
 
 md_hander = HTML2Text(bodywidth=0) # no wrapping length
@@ -14,6 +16,23 @@ HEADER_LABEL = [
     'header5',
     'header6',
 ]
+
+FILE_LINK_TYPES = ('file_link', 'sdoc_link')
+# Entities survive both the HTML2Text pass and Markdown table parsing.
+FILE_LINK_LABEL_ENTITIES = {ord(char): f'&#{ord(char)};' for char in r'\[]*_`~|&<>'}
+
+
+def _handle_file_link(node):
+    target_uuid = node.get('doc_uuid')
+    title = node.get('title') or ''.join(
+        child.get('text', '') for child in node.get('children', [])
+    )
+    title = ' '.join((title or target_uuid or '').splitlines()).translate(FILE_LINK_LABEL_ENTITIES)
+    if not isinstance(target_uuid, str) or not target_uuid:
+        return title
+    url = f'{SEAHUB_SERVICE_URL.rstrip("/")}/api/v2.1/seadoc/file/{quote(target_uuid, safe="")}/'
+    return f'[{title}]({url})'
+
 
 def _handle_text_style(json_data_text, return_null=False):
     text = json_data_text.get('text', '')
@@ -65,6 +84,8 @@ def _handle_header_dom(header_json, header_type):
             child_type = child.get('type')
             if child_type == 'link':
                 output += _handle_link_dom(child)
+            elif child_type in FILE_LINK_TYPES:
+                output += escape(_handle_file_link(child))
 
     tag = {
         "header1": "<h1>%s</h1>",
@@ -124,6 +145,8 @@ def _handle_list_dom(list_json, indent_level=0, ordered=False):
                                 text_name += _handle_text_style(child)[0]
                             text_url = item.get('href') or item.get('url')
                             current_line += f"[{text_name}]({text_url})"
+                        elif item_type in FILE_LINK_TYPES:
+                            current_line += _handle_file_link(item)
                 
                 if not has_added_current_line:
                     result.append(current_line)
@@ -137,7 +160,7 @@ def _handle_list_dom(list_json, indent_level=0, ordered=False):
                     
                 # recursive handle sub list
                 sub_list = _handle_list_dom(
-                    lic, 
+                    lic,
                     indent_level + 1, 
                     ordered=(lic.get('type') == 'ordered_list')
                 )
@@ -156,6 +179,8 @@ def _handle_check_list_dom(check_list_json):
             child_type = child.get('type')
             if child_type == 'link':
                 output += _handle_link_dom(child)
+            elif child_type in FILE_LINK_TYPES:
+                output += escape(_handle_file_link(child))
 
     if checked:
         output = "<p><span>* [x] %s</span></p>" % output
@@ -170,16 +195,19 @@ def _handle_blockquote_dom(blockquote_json):
     for child in blockquote_json['children']:
         child_type = child.get('type')
         if child_type in ['ordered_list', 'unordered_list']:
-            output += _handle_list_dom(child, '', child_type == 'ordered_list')
+            lines = _handle_list_dom(child, ordered=(child_type == 'ordered_list'))
+            output += '<p>' + '<br/>'.join(escape(line) for line in lines) + '</p>'
 
         if child_type == 'link':
             output += _handle_link_dom(child)
+        elif child_type in FILE_LINK_TYPES:
+            output += escape(_handle_file_link(child))
 
         if child_type == 'paragraph':
-            output += '%s' % _handle_pagragh_dom(child)
+            output += _handle_pagragh_dom(child)
 
         if child_type == 'check_list_item':
-            output += '%s' % _handle_check_list_dom(child)
+            output += _handle_check_list_dom(child)
 
         if child_type == 'image':
             output += _handle_img_dom(child)
@@ -213,6 +241,8 @@ def _handle_pagragh_dom(pagragh_json, doc_uuid=''):
             child_type = child.get('type')
             if child_type == 'link':
                 output += _handle_link_dom(child)
+            elif child_type in FILE_LINK_TYPES:
+                output += escape(_handle_file_link(child))
             if child_type == 'image':
                 output += _handle_img_dom(child, doc_uuid)
 
@@ -237,6 +267,8 @@ def _handle_table_cell_dom(table_cell_json):
                     text_name += _handle_text_style(item)[0]
                 text_url = child.get('href') or child.get('url')
                 output += f"[{text_name}]({text_url})"
+            elif child_type in FILE_LINK_TYPES:
+                output += _handle_file_link(child)
 
     return output.strip()
 
@@ -263,7 +295,7 @@ def handle_paragraph(paragraph_json, doc_uuid=''):
 
 def handle_list(json_data, ordered=False):
     # return processed markdown text directly
-    lines = _handle_list_dom(json_data, 0, ordered)
+    lines = _handle_list_dom(json_data, ordered=ordered)
     return '\n'.join(lines)
 
 
@@ -381,6 +413,19 @@ def handle_image_block(json_data, doc_uuid=''):
 
 def json2md(json_data, doc_uuid=''):
     doc_type = json_data.get('type')
+    if doc_type in FILE_LINK_TYPES:
+        return _handle_file_link(json_data)
+
+    if doc_type in ('multi_column', 'column'):
+        # Markdown has no column layout; keep the children in document order.
+        blocks = []
+        for child in json_data.get('children', []):
+            block = json2md(child, doc_uuid).strip('\n')
+            if block.strip():
+                blocks.append(block)
+        # Keep the first and last blocks separate from surrounding content.
+        return '\n' + '\n\n'.join(blocks) + '\n' if blocks else ''
+
     markdown_output = ''
     if doc_type in HEADER_LABEL:
         output = handle_header(json_data, doc_type)
