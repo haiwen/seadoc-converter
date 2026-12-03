@@ -11,67 +11,64 @@ from pygments import highlight
 from pygments.formatters import HtmlFormatter
 from pygments.lexers import get_lexer_by_name
 from pygments.util import ClassNotFound
-from seadoc_converter.converter.utils import (
-    trans_img_path_to_url,
-    trans_video_path_to_url,
-    trans_wiki_page_id_to_url,
-)
+from seadoc_converter.converter.utils import trans_img_path_to_url, \
+        trans_video_path_to_url, trans_wiki_page_id_to_url
 
-matplotlib.use("Agg")
+matplotlib.use('Agg')
 
 
 HEADER_CLASS_DICT = {
-    "header1": "sdoc-header-1",
-    "header2": "sdoc-header-2",
-    "header3": "sdoc-header-3",
-    "header4": "sdoc-header-4",
-    "header5": "sdoc-header-5",
-    "header6": "sdoc-header-6",
-    "toggle_header1": "sdoc-header-1",
-    "toggle_header2": "sdoc-header-2",
-    "toggle_header3": "sdoc-header-3",
-    "toggle_header4": "sdoc-header-4",
-    "toggle_header5": "sdoc-header-5",
-    "toggle_header6": "sdoc-header-6",
+    'header1': 'sdoc-header-1',
+    'header2': 'sdoc-header-2',
+    'header3': 'sdoc-header-3',
+    'header4': 'sdoc-header-4',
+    'header5': 'sdoc-header-5',
+    'header6': 'sdoc-header-6',
+    'toggle_header1': 'sdoc-header-1',
+    'toggle_header2': 'sdoc-header-2',
+    'toggle_header3': 'sdoc-header-3',
+    'toggle_header4': 'sdoc-header-4',
+    'toggle_header5': 'sdoc-header-5',
+    'toggle_header6': 'sdoc-header-6',
 }
 
 
 TABLE_ALTERNATE_HIGHLIGHT_CLASS_MAP = {
-    "sdoc-table-header-3f495d": "sdoc-table-body-3f495d",
-    "sdoc-table-header-2367f2": "sdoc-table-body-2367f2",
-    "sdoc-table-header-f77d21": "sdoc-table-body-f77d21",
-    "sdoc-table-header-0099f4": "sdoc-table-body-0099f4",
+    'sdoc-table-header-3f495d': 'sdoc-table-body-3f495d',
+    'sdoc-table-header-2367f2': 'sdoc-table-body-2367f2',
+    'sdoc-table-header-f77d21': 'sdoc-table-body-f77d21',
+    'sdoc-table-header-0099f4': 'sdoc-table-body-0099f4',
 }
 
 
 CALLOUT_ICON_MAP = {
-    "trumpet": "📢",
-    "bulb": "💡",
-    "prohibited": "🚫",
-    "warning": "⚠️",
+    'trumpet': '📢',
+    'bulb': '💡',
+    'prohibited': '🚫',
+    'warning': '⚠️',
 }
 
 
 PYGMENTS_LANGUAGE_MAP = {
-    "plaintext": "text",
-    "bash": "bash",
-    "css": "css",
-    "c": "c",
-    "cpp": "cpp",
-    "csharp": "csharp",
-    "go": "go",
-    "html": "html",
-    "javascript": "javascript",
-    "java": "java",
-    "json": "json",
-    "php": "php",
-    "python": "python",
-    "ruby": "ruby",
-    "sql": "sql",
-    "swift": "swift",
-    "typescript": "typescript",
-    "xml": "xml",
-    "yaml": "yaml",
+    'plaintext': 'text',
+    'bash': 'bash',
+    'css': 'css',
+    'c': 'c',
+    'cpp': 'cpp',
+    'csharp': 'csharp',
+    'go': 'go',
+    'html': 'html',
+    'javascript': 'javascript',
+    'java': 'java',
+    'json': 'json',
+    'php': 'php',
+    'python': 'python',
+    'ruby': 'ruby',
+    'sql': 'sql',
+    'swift': 'swift',
+    'typescript': 'typescript',
+    'xml': 'xml',
+    'yaml': 'yaml',
 }
 
 
@@ -80,60 +77,58 @@ def escape_html(value):
     return html_module.escape(str(value), quote=True)
 
 
-def escape_url(value, allowed_schemes=("http", "https", "mailto", "tel")):
-    value = str(value or "").strip()
+def escape_url(value, allowed_schemes=('http', 'https', 'mailto', 'tel')):
+    value = str(value or '').strip()
     # Browsers ignore some control characters when interpreting URL schemes.
     if any(ord(char) < 32 or ord(char) == 127 for char in value):
-        return ""
+        return ''
     try:
         scheme = urlsplit(value).scheme.lower()
     except ValueError:
-        return ""
+        return ''
     if scheme and scheme not in allowed_schemes:
-        return ""
+        return ''
     return escape_html(value)
 
 
-def indent_html(value, indent=" " * 4):
-    return "".join(
-        f"{indent}{line}" if line.strip() else line for line in value.splitlines(True)
+def indent_html(value, indent=' ' * 4):
+    return ''.join(
+        f'{indent}{line}' if line.strip() else line
+        for line in value.splitlines(True)
     )
 
 
 def normalize_formula(formula):
-    return " ".join(str(formula).replace("\u200b", " ").split())
+    return ' '.join(str(formula).replace('\u200b', ' ').split())
 
 
 def get_code_line_text(sdoc_json):
-    return "".join(
-        str(child.get("text", ""))
-        for child in sdoc_json.get("children", [])
+    return ''.join(
+        str(child.get('text', ''))
+        for child in sdoc_json.get('children', [])
         if isinstance(child, dict)
     )
 
 
 def preserve_code_line_indentation(code_line, highlighted_line):
-    leading_whitespace = re.match(r"^[ \t]+", code_line)
+    leading_whitespace = re.match(r'^[ \t]+', code_line)
     if not leading_whitespace:
         return highlighted_line
 
     prefix = leading_whitespace.group(0)
-    return (
-        prefix.replace(" ", "&nbsp;").replace("\t", "&nbsp;" * 4)
-        + highlighted_line.lstrip()
-    )
+    return prefix.replace(' ', '&nbsp;').replace('\t', '&nbsp;' * 4) + highlighted_line.lstrip()
 
 
 def highlight_code_block_lines(sdoc_json):
-    language = sdoc_json.get("language", "")
+    language = sdoc_json.get('language', '')
     lexer_name = PYGMENTS_LANGUAGE_MAP.get(language)
     if not lexer_name:
         return None
 
     code_lines = [
         get_code_line_text(child)
-        for child in sdoc_json.get("children", [])
-        if child.get("type") == "code_line"
+        for child in sdoc_json.get('children', [])
+        if child.get('type') == 'code_line'
     ]
 
     if not code_lines:
@@ -151,25 +146,21 @@ def highlight_code_block_lines(sdoc_json):
             break
         trailing_blank_lines += 1
 
-    trimmed_code_lines = code_lines[
-        leading_blank_lines : len(code_lines) - trailing_blank_lines or None
-    ]
+    trimmed_code_lines = code_lines[leading_blank_lines:len(code_lines) - trailing_blank_lines or None]
     if not trimmed_code_lines:
         return code_lines
 
     try:
         lexer = get_lexer_by_name(lexer_name)
-        formatter = HtmlFormatter(nowrap=True, classprefix="pg-")
-        highlighted_html = highlight("\n".join(trimmed_code_lines), lexer, formatter)
+        formatter = HtmlFormatter(nowrap=True, classprefix='pg-')
+        highlighted_html = highlight('\n'.join(trimmed_code_lines), lexer, formatter)
     except ClassNotFound:
         return None
 
-    highlighted_lines = highlighted_html.split("\n")
-    highlighted_lines = (
-        ([""] * leading_blank_lines) + highlighted_lines + ([""] * trailing_blank_lines)
-    )
+    highlighted_lines = highlighted_html.split('\n')
+    highlighted_lines = ([''] * leading_blank_lines) + highlighted_lines + ([''] * trailing_blank_lines)
     if len(highlighted_lines) < len(code_lines):
-        highlighted_lines.extend([""] * (len(code_lines) - len(highlighted_lines)))
+        highlighted_lines.extend([''] * (len(code_lines) - len(highlighted_lines)))
 
     return [
         preserve_code_line_indentation(code_line, highlighted_lines[index])
@@ -179,10 +170,10 @@ def highlight_code_block_lines(sdoc_json):
 
 def formula_to_svg(formula):
     formula = normalize_formula(formula)
-    if formula.startswith("$") and formula.endswith("$"):
+    if formula.startswith('$') and formula.endswith('$'):
         latex_formula = formula
     else:
-        latex_formula = f"${formula}$"
+        latex_formula = f'${formula}$'
 
     fig = plt.figure(figsize=(0.01, 0.01))
     fig.patch.set_alpha(0)
@@ -191,37 +182,31 @@ def formula_to_svg(formula):
         0,
         latex_formula,
         fontsize=18,
-        color="black",
-        ha="left",
-        va="bottom",
+        color='black',
+        ha='left',
+        va='bottom',
     )
 
     buffer = BytesIO()
     try:
         fig.savefig(
             buffer,
-            format="svg",
-            bbox_inches="tight",
+            format='svg',
+            bbox_inches='tight',
             pad_inches=0.1,
             transparent=True,
         )
     finally:
         plt.close(fig)
 
-    svg = buffer.getvalue().decode("utf-8")
+    svg = buffer.getvalue().decode('utf-8')
     buffer.close()
-    return svg[svg.find("<svg") :].strip()
+    return svg[svg.find('<svg'):].strip()
 
 
 # render function
-def render_blockquote(
-    sdoc_json,
-    doc_uuid="",
-    parent_id="",
-    publish_url="",
-    page_id_name_dict={},
-    image_root_url="",
-):
+def render_blockquote(sdoc_json, doc_uuid='', parent_id='', publish_url='',
+                      page_id_name_dict={}, image_root_url=''):
     """
     sdoc:
     {
@@ -240,21 +225,13 @@ def render_blockquote(
     </blockquote>
     """
 
-    ele_id = escape_html(sdoc_json["id"])
+    ele_id = escape_html(sdoc_json['id'])
 
-    children_html = indent_html(
-        "".join(
-            render_node(
-                child,
-                doc_uuid=doc_uuid,
-                parent_id=ele_id,
-                publish_url=publish_url,
-                page_id_name_dict=page_id_name_dict,
-                image_root_url=image_root_url,
-            )
-            for child in sdoc_json.get("children", [])
-        )
-    )
+    children_html = indent_html("".join(
+        render_node(child, doc_uuid=doc_uuid, parent_id=ele_id, publish_url=publish_url,
+                    page_id_name_dict=page_id_name_dict, image_root_url=image_root_url)
+        for child in sdoc_json.get('children', [])
+    ))
 
     html = f"""
     <blockquote
@@ -270,14 +247,8 @@ def render_blockquote(
     return html
 
 
-def render_table_cell(
-    sdoc_json,
-    doc_uuid="",
-    parent_id="",
-    publish_url="",
-    page_id_name_dict={},
-    image_root_url="",
-):
+def render_table_cell(sdoc_json, doc_uuid='', parent_id='', publish_url='',
+                      page_id_name_dict={}, image_root_url=''):
     """
     sdoc:
     {
@@ -1001,63 +972,61 @@ def render_table_cell(
     </div>
     """
 
-    ele_id = escape_html(sdoc_json["id"])
-    row_index = escape_html(sdoc_json.get("_row_index", 1))
-    col_index = escape_html(sdoc_json.get("_col_index", 1))
-    alternate_highlight = sdoc_json.get("alternate_highlight", False)
-    alternate_highlight_color = escape_html(
-        sdoc_json.get("alternate_highlight_color") or ""
-    )
-    rowspan = escape_html(sdoc_json.get("rowspan", 1))
-    colspan = escape_html(sdoc_json.get("colspan", 1))
-    style = sdoc_json.get("style", {})
-    inherit_style = sdoc_json.get("inherit_style", {})
+    ele_id = escape_html(sdoc_json['id'])
+    row_index = escape_html(sdoc_json.get('_row_index', 1))
+    col_index = escape_html(sdoc_json.get('_col_index', 1))
+    alternate_highlight = sdoc_json.get('alternate_highlight', False)
+    alternate_highlight_color = escape_html(sdoc_json.get('alternate_highlight_color') or '')
+    rowspan = escape_html(sdoc_json.get('rowspan', 1))
+    colspan = escape_html(sdoc_json.get('colspan', 1))
+    style = sdoc_json.get('style', {})
+    inherit_style = sdoc_json.get('inherit_style', {})
 
     style_parts = []
-    align_items = style.get("align_items")
+    align_items = style.get('align_items')
     if not align_items:
-        align_items = inherit_style.get("align_items")
+        align_items = inherit_style.get('align_items')
     if align_items:
-        style_parts.append(f"align-items: {escape_html(align_items)};")
+        style_parts.append(f'align-items: {escape_html(align_items)};')
 
-    text_align = style.get("text_align")
+    text_align = style.get('text_align')
     if not text_align:
-        text_align = inherit_style.get("text_align")
+        text_align = inherit_style.get('text_align')
     if text_align:
-        style_parts.append(f"text-align: {escape_html(text_align)};")
+        style_parts.append(f'text-align: {escape_html(text_align)};')
 
-    background_color = style.get("background_color")
+    background_color = style.get('background_color')
     if not background_color:
-        background_color = inherit_style.get("background_color")
+        background_color = inherit_style.get('background_color')
     if background_color:
-        style_parts.append(f"background-color: {escape_html(background_color)};")
+        style_parts.append(f'background-color: {escape_html(background_color)};')
 
-    if sdoc_json.get("is_combined"):
-        style_parts.append("display: none;")
+    if sdoc_json.get('is_combined'):
+        style_parts.append('display: none;')
 
-    if row_index == "1" and col_index == "1":
-        style_parts.append("border-top-width: 1px;")
-        style_parts.append("border-top-style: solid;")
-        style_parts.append("border-left-width: 1px;")
-        style_parts.append("border-left-style: solid;")
-    elif row_index == "1":
-        style_parts.append("border-top-width: 1px;")
-        style_parts.append("border-top-style: solid;")
-    elif col_index == "1":
-        style_parts.append("border-left-width: 1px;")
-        style_parts.append("border-left-style: solid;")
+    if row_index == '1' and col_index == '1':
+        style_parts.append('border-top-width: 1px;')
+        style_parts.append('border-top-style: solid;')
+        style_parts.append('border-left-width: 1px;')
+        style_parts.append('border-left-style: solid;')
+    elif row_index == '1':
+        style_parts.append('border-top-width: 1px;')
+        style_parts.append('border-top-style: solid;')
+    elif col_index == '1':
+        style_parts.append('border-left-width: 1px;')
+        style_parts.append('border-left-style: solid;')
 
     style_parts.append(
-        f"grid-area: {escape_html(row_index)} / {escape_html(col_index)} / span {rowspan} / span {colspan};"
+        f'grid-area: {escape_html(row_index)} / {escape_html(col_index)} / span {rowspan} / span {colspan};'
     )
 
-    inline_style = " ".join(style_parts)
+    inline_style = ' '.join(style_parts)
 
-    if sdoc_json.get("is_combined"):
-        text_id = ""
-        children = sdoc_json.get("children", [])
+    if sdoc_json.get('is_combined'):
+        text_id = ''
+        children = sdoc_json.get('children', [])
         if children and isinstance(children[0], dict):
-            text_id = escape_html(children[0].get("id", ""))
+            text_id = escape_html(children[0].get('id', ''))
         children_html = """
         <span data-slate-node="text">
             <span
@@ -1073,30 +1042,20 @@ def render_table_cell(
         </span>
         """.format(text_id=text_id)
     else:
-        children_html = indent_html(
-            "".join(
-                render_node(
-                    child,
-                    doc_uuid=doc_uuid,
-                    parent_id=ele_id,
-                    publish_url=publish_url,
-                    page_id_name_dict=page_id_name_dict,
-                    image_root_url=image_root_url,
-                )
-                for child in sdoc_json.get("children", [])
-            )
-        )
+        children_html = indent_html(''.join(
+            render_node(child, doc_uuid=doc_uuid, parent_id=ele_id, publish_url=publish_url,
+                        page_id_name_dict=page_id_name_dict, image_root_url=image_root_url)
+            for child in sdoc_json.get('children', [])
+        ))
 
-    highlight_class = ""
+    highlight_class = ''
     if alternate_highlight:
-        if row_index == "1":
+        if row_index == '1':
             highlight_class = alternate_highlight_color
         elif int(row_index) % 2 == 1:
-            highlight_class = TABLE_ALTERNATE_HIGHLIGHT_CLASS_MAP.get(
-                alternate_highlight_color, ""
-            )
+            highlight_class = TABLE_ALTERNATE_HIGHLIGHT_CLASS_MAP.get(alternate_highlight_color, '')
 
-    cell_class = f"table-cell {highlight_class}" if highlight_class else "table-cell"
+    cell_class = f'table-cell {highlight_class}' if highlight_class else 'table-cell'
 
     html = f"""
     <div
@@ -1114,14 +1073,8 @@ def render_table_cell(
     return html
 
 
-def render_table_row(
-    sdoc_json,
-    doc_uuid="",
-    parent_id="",
-    publish_url="",
-    page_id_name_dict={},
-    image_root_url="",
-):
+def render_table_row(sdoc_json, doc_uuid='', parent_id='', publish_url='',
+                     page_id_name_dict={}, image_root_url=''):
     """
     sdoc:
     {
@@ -1159,31 +1112,29 @@ def render_table_row(
     </div>
     """
 
-    ele_id = escape_html(sdoc_json["id"])
-    row_index = sdoc_json.get("_row_index", 1)
-    alternate_highlight = sdoc_json.get("alternate_highlight", False)
-    alternate_highlight_color = sdoc_json.get("alternate_highlight_color", "")
+    ele_id = escape_html(sdoc_json['id'])
+    row_index = sdoc_json.get('_row_index', 1)
+    alternate_highlight = sdoc_json.get('alternate_highlight', False)
+    alternate_highlight_color = sdoc_json.get('alternate_highlight_color', '')
 
     cell_html = []
-    for index, child in enumerate(sdoc_json.get("children", []), start=1):
-        cell_html.append(
-            render_table_cell(
-                {
-                    **child,
-                    "_row_index": row_index,
-                    "_col_index": index,
-                    "alternate_highlight": alternate_highlight,
-                    "alternate_highlight_color": alternate_highlight_color,
-                },
-                doc_uuid=doc_uuid,
-                parent_id=ele_id,
-                publish_url=publish_url,
-                page_id_name_dict=page_id_name_dict,
-                image_root_url=image_root_url,
-            )
-        )
+    for index, child in enumerate(sdoc_json.get('children', []), start=1):
+        cell_html.append(render_table_cell(
+            {
+                **child,
+                '_row_index': row_index,
+                '_col_index': index,
+                'alternate_highlight': alternate_highlight,
+                'alternate_highlight_color': alternate_highlight_color,
+            },
+            doc_uuid=doc_uuid,
+            parent_id=ele_id,
+            publish_url=publish_url,
+            page_id_name_dict=page_id_name_dict,
+            image_root_url=image_root_url
+        ))
 
-    children_html = indent_html("".join(cell_html))
+    children_html = indent_html(''.join(cell_html))
 
     html = f"""
     {children_html}
@@ -1192,14 +1143,8 @@ def render_table_row(
     return html
 
 
-def render_table(
-    sdoc_json,
-    doc_uuid="",
-    parent_id="",
-    publish_url="",
-    page_id_name_dict={},
-    image_root_url="",
-):
+def render_table(sdoc_json, doc_uuid='', parent_id='', publish_url='',
+                 page_id_name_dict={}, image_root_url=''):
     """
     sdoc:
     {
@@ -1286,20 +1231,21 @@ def render_table(
     </div>
     """
 
-    ele_id = escape_html(sdoc_json["id"])
+    ele_id = escape_html(sdoc_json['id'])
 
     column_width_total = sum(
-        column.get("width", 0) for column in sdoc_json.get("columns", [])
+        column.get('width', 0) for column in sdoc_json.get('columns', [])
     )
     wrapper_style = f"max-width: {column_width_total}px;"
 
-    grid_template_columns = " ".join(
-        f"{escape_html(column['width'])}px" for column in sdoc_json.get("columns", [])
+    grid_template_columns = ' '.join(
+        f"{escape_html(column['width'])}px"
+        for column in sdoc_json.get('columns', [])
     )
-    grid_auto_rows = " ".join(
+    grid_auto_rows = ' '.join(
         f"minmax({escape_html(child.get('style', {}).get('min_height', 42))}px, auto)"
-        for child in sdoc_json.get("children", [])
-        if child.get("type") == "table_row"
+        for child in sdoc_json.get('children', [])
+        if child.get('type') == 'table_row'
     )
     container_style = (
         f"grid-template-columns: {grid_template_columns}; "
@@ -1307,28 +1253,24 @@ def render_table(
     )
 
     row_html = []
-    alternate_highlight = sdoc_json.get("ui", {}).get("alternate_highlight", False)
-    alternate_highlight_color = sdoc_json.get("ui", {}).get(
-        "alternate_highlight_color", ""
-    )
-    for index, child in enumerate(sdoc_json.get("children", []), start=1):
-        row_html.append(
-            render_table_row(
-                {
-                    **child,
-                    "_row_index": index,
-                    "alternate_highlight": alternate_highlight,
-                    "alternate_highlight_color": alternate_highlight_color,
-                },
-                doc_uuid=doc_uuid,
-                parent_id=ele_id,
-                publish_url=publish_url,
-                page_id_name_dict=page_id_name_dict,
-                image_root_url=image_root_url,
-            )
-        )
+    alternate_highlight = sdoc_json.get('ui', {}).get('alternate_highlight', False)
+    alternate_highlight_color = sdoc_json.get('ui', {}).get('alternate_highlight_color', '')
+    for index, child in enumerate(sdoc_json.get('children', []), start=1):
+        row_html.append(render_table_row(
+            {
+                **child,
+                '_row_index': index,
+                'alternate_highlight': alternate_highlight,
+                'alternate_highlight_color': alternate_highlight_color,
+            },
+            doc_uuid=doc_uuid,
+            parent_id=ele_id,
+            publish_url=publish_url,
+            page_id_name_dict=page_id_name_dict,
+            image_root_url=image_root_url
+        ))
 
-    children_html = indent_html("".join(row_html))
+    children_html = indent_html(''.join(row_html))
 
     html = f"""
     <div
@@ -1352,14 +1294,8 @@ def render_table(
     return html
 
 
-def render_column(
-    sdoc_json,
-    doc_uuid="",
-    parent_id="",
-    publish_url="",
-    page_id_name_dict={},
-    image_root_url="",
-):
+def render_column(sdoc_json, doc_uuid='', parent_id='', publish_url='',
+                  page_id_name_dict={}, image_root_url=''):
     """
     sdoc:
     {
@@ -1381,22 +1317,14 @@ def render_column(
     </div>
     """
 
-    ele_id = escape_html(sdoc_json["id"])
-    width = escape_html(sdoc_json["width"])
+    ele_id = escape_html(sdoc_json['id'])
+    width = escape_html(sdoc_json['width'])
 
-    children_html = indent_html(
-        "".join(
-            render_node(
-                child,
-                doc_uuid=doc_uuid,
-                parent_id=ele_id,
-                publish_url=publish_url,
-                page_id_name_dict=page_id_name_dict,
-                image_root_url=image_root_url,
-            )
-            for child in sdoc_json.get("children", [])
-        )
-    )
+    children_html = indent_html("".join(
+        render_node(child, doc_uuid=doc_uuid, parent_id=ele_id, publish_url=publish_url,
+                    page_id_name_dict=page_id_name_dict, image_root_url=image_root_url)
+        for child in sdoc_json.get('children', [])
+    ))
 
     html = f"""
     <div
@@ -1414,14 +1342,8 @@ def render_column(
     return html
 
 
-def render_multi_column(
-    sdoc_json,
-    doc_uuid="",
-    parent_id="",
-    publish_url="",
-    page_id_name_dict={},
-    image_root_url="",
-):
+def render_multi_column(sdoc_json, doc_uuid='', parent_id='', publish_url='',
+                        page_id_name_dict={}, image_root_url=''):
     """
     sdoc:
     {
@@ -1459,22 +1381,14 @@ def render_multi_column(
     </div>
     """
 
-    ele_id = escape_html(sdoc_json["id"])
-    grid_template_columns = escape_html(sdoc_json["style"]["gridTemplateColumns"])
+    ele_id = escape_html(sdoc_json['id'])
+    grid_template_columns = escape_html(sdoc_json['style']['gridTemplateColumns'])
 
-    children_html = indent_html(
-        "".join(
-            render_node(
-                child,
-                doc_uuid=doc_uuid,
-                parent_id=ele_id,
-                publish_url=publish_url,
-                page_id_name_dict=page_id_name_dict,
-                image_root_url=image_root_url,
-            )
-            for child in sdoc_json.get("children", [])
-        )
-    )
+    children_html = indent_html("".join(
+        render_node(child, doc_uuid=doc_uuid, parent_id=ele_id, publish_url=publish_url,
+                    page_id_name_dict=page_id_name_dict, image_root_url=image_root_url)
+        for child in sdoc_json.get('children', [])
+    ))
 
     html = f"""
     <div
@@ -1496,9 +1410,7 @@ def render_multi_column(
     return html
 
 
-def render_formula(
-    sdoc_json, doc_uuid="", parent_id="", publish_url="", page_id_name_dict={}
-):
+def render_formula(sdoc_json, doc_uuid='', parent_id='', publish_url='', page_id_name_dict={}):
     """
     sdoc:
     {
@@ -1525,15 +1437,15 @@ def render_formula(
     </div>
     """
 
-    ele_id = escape_html(sdoc_json["id"])
+    ele_id = escape_html(sdoc_json['id'])
 
-    formula = sdoc_json.get("data", {}).get("formula", "")
+    formula = sdoc_json.get('data', {}).get('formula', '')
     normalized_formula = normalize_formula(formula)
     try:
         formula_html = indent_html(formula_to_svg(normalized_formula))
     except ValueError:
         fallback_formula = escape_html(normalized_formula)
-        formula_html = f"<span>{fallback_formula}</span>"
+        formula_html = f'<span>{fallback_formula}</span>'
 
     html = f"""
     <div
@@ -1554,14 +1466,8 @@ def render_formula(
     return html
 
 
-def render_callout(
-    sdoc_json,
-    doc_uuid="",
-    parent_id="",
-    publish_url="",
-    page_id_name_dict={},
-    image_root_url="",
-):
+def render_callout(sdoc_json, doc_uuid='', parent_id='', publish_url='',
+                   page_id_name_dict={}, image_root_url=''):
     """
     sdoc:
     {
@@ -1589,31 +1495,24 @@ def render_callout(
     </div>
     """
 
-    ele_id = escape_html(sdoc_json["id"])
-    background_color = escape_html(sdoc_json["style"]["background_color"])
+    ele_id = escape_html(sdoc_json['id'])
+    background_color = escape_html(sdoc_json['style']['background_color'])
     inline_style = f"background-color: {background_color}; border-color: transparent;"
 
-    icon_name = sdoc_json.get("callout_icon")
+    icon_name = sdoc_json.get('callout_icon')
     emoji = CALLOUT_ICON_MAP.get(icon_name) if isinstance(icon_name, str) else None
-    icon_html = ""
+    icon_html = ''
     if emoji:
         icon_html = f"""
             <div class="callout-icon">
                 <span class="sdoc-emoji {escape_html(icon_name)}">{emoji}</span>
             </div>"""
 
-    children_html = indent_html(
-        "".join(
-            render_node(
-                child,
-                doc_uuid=doc_uuid,
-                parent_id=ele_id,
-                publish_url=publish_url,
-                page_id_name_dict=page_id_name_dict,
-            )
-            for child in sdoc_json.get("children", [])
-        )
-    )
+    children_html = indent_html("".join(
+        render_node(child, doc_uuid=doc_uuid, parent_id=ele_id, publish_url=publish_url,
+                    page_id_name_dict=page_id_name_dict)
+        for child in sdoc_json.get('children', [])
+    ))
 
     html = f"""
     <div
@@ -1635,14 +1534,8 @@ def render_callout(
     return html
 
 
-def render_code_block(
-    sdoc_json,
-    doc_uuid="",
-    parent_id="",
-    publish_url="",
-    page_id_name_dict={},
-    image_root_url="",
-):
+def render_code_block(sdoc_json, doc_uuid='', parent_id='', publish_url='',
+                      page_id_name_dict={}, image_root_url=''):
     """
     sdoc:
     {
@@ -1669,36 +1562,27 @@ def render_code_block(
     </div>
     """
 
-    ele_id = escape_html(sdoc_json["id"])
-    language = sdoc_json.get("language")
+    ele_id = escape_html(sdoc_json['id'])
+    language = sdoc_json.get('language')
     highlighted_lines = highlight_code_block_lines(sdoc_json)
 
     rendered_children = []
     code_line_index = 0
-    for child in sdoc_json.get("children", []):
-        if child.get("type") == "code_line":
-            code_line_id = escape_html(child["id"])
-            language_class = f" language-{escape_html(language)}" if language else ""
-            if highlighted_lines is not None and code_line_index < len(
-                highlighted_lines
-            ):
+    for child in sdoc_json.get('children', []):
+        if child.get('type') == 'code_line':
+            code_line_id = escape_html(child['id'])
+            language_class = f' language-{escape_html(language)}' if language else ''
+            if highlighted_lines is not None and code_line_index < len(highlighted_lines):
                 code_line_html = indent_html(highlighted_lines[code_line_index])
             else:
-                code_line_html = indent_html(
-                    "".join(
-                        render_node(
-                            grandchild,
-                            doc_uuid=doc_uuid,
-                            parent_id=code_line_id,
-                            publish_url=publish_url,
-                            page_id_name_dict=page_id_name_dict,
-                            image_root_url=image_root_url,
-                        )
-                        for grandchild in child.get("children", [])
-                    )
-                )
+                code_line_html = indent_html("".join(
+                    render_node(grandchild, doc_uuid=doc_uuid, parent_id=code_line_id,
+                                publish_url=publish_url, page_id_name_dict=page_id_name_dict,
+                                image_root_url=image_root_url)
+                    for grandchild in child.get('children', [])
+                ))
             if not code_line_html.strip():
-                code_line_html = indent_html("<br>")
+                code_line_html = indent_html('<br>')
             code_line_index += 1
             rendered_children.append(f"""
             <div
@@ -1710,16 +1594,14 @@ def render_code_block(
             </div>
             """)
         else:
-            rendered_children.append(
-                render_node(
-                    child,
-                    doc_uuid=doc_uuid,
-                    parent_id=ele_id,
-                    publish_url=publish_url,
-                    page_id_name_dict=page_id_name_dict,
-                    image_root_url=image_root_url,
-                )
-            )
+            rendered_children.append(render_node(
+                child,
+                doc_uuid=doc_uuid,
+                parent_id=ele_id,
+                publish_url=publish_url,
+                page_id_name_dict=page_id_name_dict,
+                image_root_url=image_root_url
+            ))
 
     children_html = indent_html("".join(rendered_children))
 
@@ -1741,9 +1623,7 @@ def render_code_block(
     return html
 
 
-def render_video(
-    sdoc_json, doc_uuid="", parent_id="", publish_url="", page_id_name_dict={}
-):
+def render_video(sdoc_json, doc_uuid='', parent_id='', publish_url='', page_id_name_dict={}):
     """
     sdoc:
     {
@@ -1859,12 +1739,12 @@ def render_video(
     </div>
     """
 
-    ele_id = escape_html(sdoc_json["id"])
-    is_embeddable_link = sdoc_json["data"]["is_embeddable_link"]
-    video_src = sdoc_json["data"]["src"]
+    ele_id = escape_html(sdoc_json['id'])
+    is_embeddable_link = sdoc_json['data']['is_embeddable_link']
+    video_src = sdoc_json['data']['src']
     if not is_embeddable_link:
         video_src = trans_video_path_to_url(video_src, doc_uuid)
-    video_src = escape_url(video_src, ("http", "https"))
+    video_src = escape_url(video_src, ('http', 'https'))
 
     video_html = f"""
     <video
@@ -1924,14 +1804,8 @@ def render_video(
     return html
 
 
-def render_check_list(
-    sdoc_json,
-    doc_uuid="",
-    parent_id="",
-    publish_url="",
-    page_id_name_dict={},
-    image_root_url="",
-):
+def render_check_list(sdoc_json, doc_uuid='', parent_id='', publish_url='',
+                      page_id_name_dict={}, image_root_url=''):
     """
     sdoc:
     {
@@ -1976,22 +1850,14 @@ def render_check_list(
     </div>
     """
 
-    ele_id = escape_html(sdoc_json["id"])
-    checked = sdoc_json.get("checked", False)
+    ele_id = escape_html(sdoc_json['id'])
+    checked = sdoc_json.get('checked', False)
 
-    children_html = indent_html(
-        "".join(
-            render_node(
-                child,
-                doc_uuid=doc_uuid,
-                parent_id=ele_id,
-                publish_url=publish_url,
-                page_id_name_dict=page_id_name_dict,
-                image_root_url=image_root_url,
-            )
-            for child in sdoc_json.get("children", [])
-        )
-    )
+    children_html = indent_html("".join(
+        render_node(child, doc_uuid=doc_uuid, parent_id=ele_id, publish_url=publish_url,
+                    page_id_name_dict=page_id_name_dict, image_root_url=image_root_url)
+        for child in sdoc_json.get('children', [])
+    ))
 
     html = f"""
     <div
@@ -2017,14 +1883,8 @@ def render_check_list(
     return html
 
 
-def render_ordered_list(
-    sdoc_json,
-    doc_uuid="",
-    parent_id="",
-    publish_url="",
-    page_id_name_dict={},
-    image_root_url="",
-):
+def render_ordered_list(sdoc_json, doc_uuid='', parent_id='', publish_url='',
+                        page_id_name_dict={}, image_root_url=''):
     """
     sdoc:
     {
@@ -2043,21 +1903,13 @@ def render_ordered_list(
     </ol>
     """
 
-    ele_id = escape_html(sdoc_json["id"])
+    ele_id = escape_html(sdoc_json['id'])
 
-    children_html = indent_html(
-        "".join(
-            render_node(
-                child,
-                doc_uuid=doc_uuid,
-                parent_id=ele_id,
-                publish_url=publish_url,
-                page_id_name_dict=page_id_name_dict,
-                image_root_url=image_root_url,
-            )
-            for child in sdoc_json.get("children", [])
-        )
-    )
+    children_html = indent_html("".join(
+        render_node(child, doc_uuid=doc_uuid, parent_id=ele_id, publish_url=publish_url,
+                    page_id_name_dict=page_id_name_dict, image_root_url=image_root_url)
+        for child in sdoc_json.get('children', [])
+    ))
 
     html = f"""
     <ol
@@ -2073,14 +1925,8 @@ def render_ordered_list(
     return html
 
 
-def render_unordered_list(
-    sdoc_json,
-    doc_uuid="",
-    parent_id="",
-    publish_url="",
-    page_id_name_dict={},
-    image_root_url="",
-):
+def render_unordered_list(sdoc_json, doc_uuid='', parent_id='', publish_url='',
+                          page_id_name_dict={}, image_root_url=''):
     """
     sdoc:
     {
@@ -2099,21 +1945,13 @@ def render_unordered_list(
     </ul>
     """
 
-    ele_id = escape_html(sdoc_json["id"])
+    ele_id = escape_html(sdoc_json['id'])
 
-    children_html = indent_html(
-        "".join(
-            render_node(
-                child,
-                doc_uuid=doc_uuid,
-                parent_id=ele_id,
-                publish_url=publish_url,
-                page_id_name_dict=page_id_name_dict,
-                image_root_url=image_root_url,
-            )
-            for child in sdoc_json.get("children", [])
-        )
-    )
+    children_html = indent_html("".join(
+        render_node(child, doc_uuid=doc_uuid, parent_id=ele_id, publish_url=publish_url,
+                    page_id_name_dict=page_id_name_dict, image_root_url=image_root_url)
+        for child in sdoc_json.get('children', [])
+    ))
 
     html = f"""
     <ul
@@ -2129,14 +1967,8 @@ def render_unordered_list(
     return html
 
 
-def render_list_item(
-    sdoc_json,
-    doc_uuid="",
-    parent_id="",
-    publish_url="",
-    page_id_name_dict={},
-    image_root_url="",
-):
+def render_list_item(sdoc_json, doc_uuid='', parent_id='', publish_url='',
+                     page_id_name_dict={}, image_root_url=''):
     """
     sdoc:
     {
@@ -2160,23 +1992,15 @@ def render_list_item(
     </li>
     """
 
-    ele_id = escape_html(sdoc_json["id"])
+    ele_id = escape_html(sdoc_json['id'])
 
-    children_html = indent_html(
-        "".join(
-            render_node(
-                child,
-                doc_uuid=doc_uuid,
-                parent_id=ele_id,
-                publish_url=publish_url,
-                page_id_name_dict=page_id_name_dict,
-                image_root_url=image_root_url,
-            )
-            for child in sdoc_json.get("children", [])
-        )
-    )
+    children_html = indent_html("".join(
+        render_node(child, doc_uuid=doc_uuid, parent_id=ele_id, publish_url=publish_url,
+                    page_id_name_dict=page_id_name_dict, image_root_url=image_root_url)
+        for child in sdoc_json.get('children', [])
+    ))
 
-    children_len = len(sdoc_json.get("children", []))
+    children_len = len(sdoc_json.get('children', []))
 
     if children_len == 1:
         html = f"""
@@ -2210,14 +2034,8 @@ def render_list_item(
     return html
 
 
-def render_toggle_header(
-    sdoc_json,
-    doc_uuid="",
-    parent_id="",
-    publish_url="",
-    page_id_name_dict={},
-    image_root_url="",
-):
+def render_toggle_header(sdoc_json, doc_uuid='', parent_id='', publish_url='',
+                         page_id_name_dict={}, image_root_url=''):
     """
     sdoc:
     {
@@ -2238,21 +2056,13 @@ def render_toggle_header(
     </div>
     """
 
-    ele_id = escape_html(sdoc_json["id"])
+    ele_id = escape_html(sdoc_json['id'])
 
-    children_html = indent_html(
-        "".join(
-            render_node(
-                child,
-                doc_uuid=doc_uuid,
-                parent_id=ele_id,
-                publish_url=publish_url,
-                page_id_name_dict=page_id_name_dict,
-                image_root_url=image_root_url,
-            )
-            for child in sdoc_json.get("children", [])
-        )
-    )
+    children_html = indent_html("".join(
+        render_node(child, doc_uuid=doc_uuid, parent_id=ele_id, publish_url=publish_url,
+                    page_id_name_dict=page_id_name_dict, image_root_url=image_root_url)
+        for child in sdoc_json.get('children', [])
+    ))
 
     html = f"""
     <div
@@ -2269,14 +2079,8 @@ def render_toggle_header(
     return html
 
 
-def render_toggle_header_row(
-    sdoc_json,
-    doc_uuid="",
-    parent_id="",
-    publish_url="",
-    page_id_name_dict={},
-    image_root_url="",
-):
+def render_toggle_header_row(sdoc_json, doc_uuid='', parent_id='', publish_url='',
+                             page_id_name_dict={}, image_root_url=''):
     """
     sdoc:
     {
@@ -2301,24 +2105,16 @@ def render_toggle_header_row(
       </div>
     </div>
     """
-    ele_id = escape_html(sdoc_json["id"])
-    ele_type = sdoc_json["type"]
+    ele_id = escape_html(sdoc_json['id'])
+    ele_type = sdoc_json['type']
     html_class = HEADER_CLASS_DICT[ele_type]
     inline_style = "font-size: 20pt;"
 
-    children_html = indent_html(
-        "".join(
-            render_node(
-                child,
-                doc_uuid=doc_uuid,
-                parent_id=ele_id,
-                publish_url=publish_url,
-                page_id_name_dict=page_id_name_dict,
-                image_root_url=image_root_url,
-            )
-            for child in sdoc_json.get("children", [])
-        )
-    )
+    children_html = indent_html("".join(
+        render_node(child, doc_uuid=doc_uuid, parent_id=ele_id, publish_url=publish_url,
+                    page_id_name_dict=page_id_name_dict, image_root_url=image_root_url)
+        for child in sdoc_json.get('children', [])
+    ))
 
     html = f"""
     <div class="sdoc-toggle-header-row">
@@ -2341,14 +2137,8 @@ def render_toggle_header_row(
     return html
 
 
-def render_toggle_content(
-    sdoc_json,
-    doc_uuid="",
-    parent_id="",
-    publish_url="",
-    page_id_name_dict={},
-    image_root_url="",
-):
+def render_toggle_content(sdoc_json, doc_uuid='', parent_id='', publish_url='',
+                          page_id_name_dict={}, image_root_url=''):
     """
     sdoc:
     {
@@ -2368,21 +2158,13 @@ def render_toggle_content(
     </div>
     """
 
-    ele_id = escape_html(sdoc_json["id"])
+    ele_id = escape_html(sdoc_json['id'])
 
-    children_html = indent_html(
-        "".join(
-            render_node(
-                child,
-                doc_uuid=doc_uuid,
-                parent_id=ele_id,
-                publish_url=publish_url,
-                page_id_name_dict=page_id_name_dict,
-                image_root_url=image_root_url,
-            )
-            for child in sdoc_json.get("children", [])
-        )
-    )
+    children_html = indent_html("".join(
+        render_node(child, doc_uuid=doc_uuid, parent_id=ele_id, publish_url=publish_url,
+                    page_id_name_dict=page_id_name_dict, image_root_url=image_root_url)
+        for child in sdoc_json.get('children', [])
+    ))
 
     html = f"""
     <div class="sdoc-toggle-header-content-wrap">
@@ -2399,14 +2181,8 @@ def render_toggle_content(
     return html
 
 
-def render_paragraph(
-    sdoc_json,
-    doc_uuid="",
-    parent_id="",
-    publish_url="",
-    page_id_name_dict={},
-    image_root_url="",
-):
+def render_paragraph(sdoc_json, doc_uuid='', parent_id='', publish_url='',
+                     page_id_name_dict={}, image_root_url=''):
     """
     sdoc:
     {
@@ -2425,22 +2201,14 @@ def render_paragraph(
     </div>
     """
 
-    ele_id = escape_html(sdoc_json["id"])
+    ele_id = escape_html(sdoc_json['id'])
     inline_style = "padding-top: 5px; padding-bottom: 5px;"
 
-    children_html = indent_html(
-        "".join(
-            render_node(
-                child,
-                doc_uuid=doc_uuid,
-                parent_id=ele_id,
-                publish_url=publish_url,
-                page_id_name_dict=page_id_name_dict,
-                image_root_url=image_root_url,
-            )
-            for child in sdoc_json.get("children", [])
-        )
-    )
+    children_html = indent_html("".join(
+        render_node(child, doc_uuid=doc_uuid, parent_id=ele_id, publish_url=publish_url,
+                    page_id_name_dict=page_id_name_dict, image_root_url=image_root_url)
+        for child in sdoc_json.get('children', [])
+    ))
 
     html = f"""
     <div
@@ -2456,14 +2224,8 @@ def render_paragraph(
     return html
 
 
-def render_header(
-    sdoc_json,
-    doc_uuid="",
-    parent_id="",
-    publish_url="",
-    page_id_name_dict={},
-    image_root_url="",
-):
+def render_header(sdoc_json, doc_uuid='', parent_id='', publish_url='',
+                  page_id_name_dict={}, image_root_url=''):
     """
     sdoc:
     {
@@ -2492,24 +2254,16 @@ def render_header(
     </div>
     """
 
-    ele_id = escape_html(sdoc_json["id"])
-    ele_type = sdoc_json["type"]
+    ele_id = escape_html(sdoc_json['id'])
+    ele_type = sdoc_json['type']
     html_class = HEADER_CLASS_DICT[ele_type]
     inline_style = "font-size: 20pt;"
 
-    children_html = indent_html(
-        "".join(
-            render_node(
-                child,
-                doc_uuid=doc_uuid,
-                parent_id=ele_id,
-                publish_url=publish_url,
-                page_id_name_dict=page_id_name_dict,
-                image_root_url=image_root_url,
-            )
-            for child in sdoc_json.get("children", [])
-        )
-    )
+    children_html = indent_html("".join(
+        render_node(child, doc_uuid=doc_uuid, parent_id=ele_id, publish_url=publish_url,
+                    page_id_name_dict=page_id_name_dict, image_root_url=image_root_url)
+        for child in sdoc_json.get('children', [])
+    ))
 
     html = f"""
     <div
@@ -2535,9 +2289,7 @@ def render_header(
     return html
 
 
-def render_embed_link(
-    sdoc_json, doc_uuid="", parent_id="", publish_url="", page_id_name_dict={}
-):
+def render_embed_link(sdoc_json, doc_uuid='', parent_id='', publish_url='', page_id_name_dict={}):
     """
     sdoc:
     {
@@ -2563,8 +2315,8 @@ def render_embed_link(
     </div>
     """
 
-    link = escape_url(sdoc_json["link"], ("http", "https"))
-    link_type = escape_html(sdoc_json["link_type"])
+    link = escape_url(sdoc_json['link'], ('http', 'https'))
+    link_type = escape_html(sdoc_json['link_type'])
 
     html = f"""
     <div
@@ -2584,14 +2336,8 @@ def render_embed_link(
     return html
 
 
-def render_link(
-    sdoc_json,
-    doc_uuid="",
-    parent_id="",
-    publish_url="",
-    page_id_name_dict={},
-    image_root_url="",
-):
+def render_link(sdoc_json, doc_uuid='', parent_id='', publish_url='',
+                page_id_name_dict={}, image_root_url=''):
     """
     sdoc:
     {
@@ -2671,28 +2417,18 @@ def render_link(
         </a>
     </span>
     """
-    title = escape_html(sdoc_json["title"])
+    title = escape_html(sdoc_json['title'])
 
-    href = escape_url(
-        sdoc_json.get("href") or sdoc_json.get("src") or sdoc_json.get("url", "")
-    )
+    href = escape_url(sdoc_json.get('href') or sdoc_json.get('src') or sdoc_json.get('url', ''))
 
-    linked_id = escape_html(sdoc_json.get("linked_id", ""))
-    linked_wiki_page_id = escape_html(sdoc_json.get("linked_wiki_page_id", ""))
+    linked_id = escape_html(sdoc_json.get('linked_id', ''))
+    linked_wiki_page_id = escape_html(sdoc_json.get('linked_wiki_page_id', ''))
 
-    children_html = indent_html(
-        "".join(
-            render_node(
-                child,
-                doc_uuid=doc_uuid,
-                parent_id=parent_id,
-                publish_url=publish_url,
-                page_id_name_dict=page_id_name_dict,
-                image_root_url=image_root_url,
-            )
-            for child in sdoc_json.get("children", [])
-        )
-    )
+    children_html = indent_html("".join(
+        render_node(child, doc_uuid=doc_uuid, parent_id=parent_id, publish_url=publish_url,
+                    page_id_name_dict=page_id_name_dict, image_root_url=image_root_url)
+        for child in sdoc_json.get('children', [])
+    ))
 
     html = children_html
     if href:
@@ -2720,11 +2456,8 @@ def render_link(
         </span>
         """
     elif linked_wiki_page_id:
-        href = escape_url(
-            trans_wiki_page_id_to_url(
-                publish_url, sdoc_json.get("linked_wiki_page_id", "")
-            )
-        )
+        href = escape_url(trans_wiki_page_id_to_url(
+            publish_url, sdoc_json.get('linked_wiki_page_id', '')))
         html = f"""
         <span
             class="virtual-link"
@@ -2740,9 +2473,7 @@ def render_link(
     return html
 
 
-def render_file_link(
-    sdoc_json, doc_uuid="", parent_id="", publish_url="", page_id_name_dict={}
-):
+def render_file_link(sdoc_json, doc_uuid='', parent_id='', publish_url='', page_id_name_dict={}):
     """
     {
         "id": "U1q38n7sRpmp4SyPt7xdoA",
@@ -2774,10 +2505,10 @@ def render_file_link(
 
     """
 
-    ele_id = escape_html(sdoc_json["id"])
-    title = escape_html(sdoc_json["title"])
+    ele_id = escape_html(sdoc_json['id'])
+    title = escape_html(sdoc_json['title'])
 
-    doc_uuid = sdoc_json["doc_uuid"]
+    doc_uuid = sdoc_json['doc_uuid']
     icon_src = "/media/img/file/256/sdoc.png"
     file_src = escape_url(f"/api/v2.1/seadoc/file/{doc_uuid}/?doc_uuid={doc_uuid}")
 
@@ -2804,9 +2535,9 @@ def render_file_link(
     return html
 
 
-def render_wiki_link(
-    sdoc_json, doc_uuid="", parent_id="", publish_url="", page_id_name_dict={}
-):
+def render_wiki_link(sdoc_json,
+                     doc_uuid='', parent_id='',
+                     publish_url='', page_id_name_dict={}):
     """
     sdoc:
     {
@@ -2822,9 +2553,9 @@ def render_wiki_link(
     },
     """
 
-    ele_id = escape_html(sdoc_json["id"])
-    page_id = sdoc_json["page_id"]
-    title = escape_html(page_id_name_dict.get(page_id) or sdoc_json["title"])
+    ele_id = escape_html(sdoc_json['id'])
+    page_id = sdoc_json['page_id']
+    title = escape_html(page_id_name_dict.get(page_id) or sdoc_json['title'])
 
     wiki_src = escape_url(f"/wiki/publish/{publish_url}/{page_id}/")
 
@@ -2851,14 +2582,8 @@ def render_wiki_link(
     return html
 
 
-def render_image_block(
-    sdoc_json,
-    doc_uuid="",
-    parent_id="",
-    publish_url="",
-    page_id_name_dict={},
-    image_root_url="",
-):
+def render_image_block(sdoc_json, doc_uuid='', parent_id='', publish_url='',
+                       page_id_name_dict={}, image_root_url=''):
     """
     sdoc:
     {
@@ -2905,28 +2630,20 @@ def render_image_block(
     </div>
     """
 
-    ele_id = escape_html(sdoc_json["id"])
-    align = sdoc_json.get("align", "left")
+    ele_id = escape_html(sdoc_json['id'])
+    align = sdoc_json.get('align', 'left')
     align_value_map = {
-        "left": "start",
-        "center": "center",
-        "right": "end",
+        'left': 'start',
+        'center': 'center',
+        'right': 'end',
     }
-    safe_align = align_value_map.get(align, "start")
+    safe_align = align_value_map.get(align, 'start')
 
-    children_html = indent_html(
-        "".join(
-            render_node(
-                child,
-                doc_uuid=doc_uuid,
-                parent_id=ele_id,
-                publish_url=publish_url,
-                page_id_name_dict=page_id_name_dict,
-                image_root_url=image_root_url,
-            )
-            for child in sdoc_json.get("children", [])
-        )
-    )
+    children_html = indent_html("".join(
+        render_node(child, doc_uuid=doc_uuid, parent_id=ele_id, publish_url=publish_url,
+                    page_id_name_dict=page_id_name_dict, image_root_url=image_root_url)
+        for child in sdoc_json.get('children', [])
+    ))
 
     html = f"""
     <div
@@ -2943,14 +2660,8 @@ def render_image_block(
     return html
 
 
-def render_image(
-    sdoc_json,
-    doc_uuid="",
-    parent_id="",
-    publish_url="",
-    page_id_name_dict={},
-    image_root_url="",
-):
+def render_image(sdoc_json, doc_uuid='', parent_id='', publish_url='',
+                 page_id_name_dict={}, image_root_url=''):
     """
     sdoc:
     {
@@ -2988,18 +2699,17 @@ def render_image(
     """
 
     # 不处理行内元素image中的children
-    ele_id = escape_html(sdoc_json["id"])
-    image_href = escape_url(sdoc_json["data"].get("href"))
-    image_src = sdoc_json["data"]["src"]
-    image_src = escape_url(
-        trans_img_path_to_url(image_src, doc_uuid, image_root_url), ("http", "https")
-    )
+    ele_id = escape_html(sdoc_json['id'])
+    image_href = escape_url(sdoc_json['data'].get('href'))
+    image_src = sdoc_json['data']['src']
+    image_src = escape_url(trans_img_path_to_url(
+        image_src, doc_uuid, image_root_url), ('http', 'https'))
     parent_id = escape_html(parent_id)
-    width = sdoc_json["data"].get("width")
-    if width and re.fullmatch(r"\d+(?:\.\d+)?", str(width)):
-        inline_style = f"width: {width}px;"
+    width = sdoc_json['data'].get('width')
+    if width and re.fullmatch(r'\d+(?:\.\d+)?', str(width)):
+        inline_style = f'width: {width}px;'
     else:
-        inline_style = ""
+        inline_style = ''
 
     if image_href:
         img_html = f"""
@@ -3047,9 +2757,7 @@ def render_image(
     return html
 
 
-def render_text(
-    sdoc_json, doc_uuid="", parent_id="", publish_url="", page_id_name_dict={}
-):
+def render_text(sdoc_json, doc_uuid='', parent_id='', publish_url='', page_id_name_dict={}):
     """
     sdoc:
     {
@@ -3256,70 +2964,68 @@ def render_text(
     </span>
     """
 
-    ele_id = escape_html(sdoc_json["id"])
-    text = escape_html(sdoc_json["text"])
+    ele_id = escape_html(sdoc_json['id'])
+    text = escape_html(sdoc_json['text'])
 
-    class_names = ["id"]
+    class_names = ['id']
     style_parts = []
 
-    if "highlight_color" in sdoc_json:
-        class_names.append("highlight_color")
-        style_parts.append(
-            f'background-color: {escape_html(sdoc_json["highlight_color"])};'
-        )
+    if 'highlight_color' in sdoc_json:
+        class_names.append('highlight_color')
+        style_parts.append(f'background-color: {escape_html(sdoc_json["highlight_color"])};')
 
-    if "color" in sdoc_json:
-        class_names.append("color")
+    if 'color' in sdoc_json:
+        class_names.append('color')
         style_parts.append(f'color: {escape_html(sdoc_json["color"])};')
 
-    if sdoc_json.get("bold"):
-        class_names.append("bold")
+    if sdoc_json.get('bold'):
+        class_names.append('bold')
 
-    if sdoc_json.get("underline"):
-        class_names.append("underline")
+    if sdoc_json.get('underline'):
+        class_names.append('underline')
 
-    if sdoc_json.get("italic"):
-        class_names.append("italic")
+    if sdoc_json.get('italic'):
+        class_names.append('italic')
 
-    if sdoc_json.get("strikethrough"):
-        class_names.append("strikethrough")
+    if sdoc_json.get('strikethrough'):
+        class_names.append('strikethrough')
 
-    if "font_size" in sdoc_json:
-        class_names.append("font_size")
+    if 'font_size' in sdoc_json:
+        class_names.append('font_size')
         style_parts.append(f'font-size: {escape_html(sdoc_json["font_size"])}pt;')
 
-    if sdoc_json.get("superscript"):
-        class_names.append("superscript")
+    if sdoc_json.get('superscript'):
+        class_names.append('superscript')
 
-    if sdoc_json.get("subscript"):
-        class_names.append("subscript")
+    if sdoc_json.get('subscript'):
+        class_names.append('subscript')
 
-    class_attr = " ".join(class_names)
-    style_attr = ""
+    class_attr = ' '.join(class_names)
+    style_attr = ''
     if style_parts:
         style_attr = f' style="{" ".join(style_parts)}"'
 
     text_html = f'<span data-slate-string="true">{text}</span>'
-    if text == "":
+    if text == '':
         text_html = '<span data-slate-zero-width="z" data-slate-length="0"></span>'
 
-    if sdoc_json.get("bold"):
-        text_html = f"<strong>{text_html}</strong>"
+    if sdoc_json.get('bold'):
+        text_html = f'<strong>{text_html}</strong>'
 
-    if sdoc_json.get("underline"):
+    if sdoc_json.get('underline'):
         text_html = f'<span style="text-decoration: underline;">{text_html}</span>'
 
-    if sdoc_json.get("italic"):
-        text_html = f"<i>{text_html}</i>"
+    if sdoc_json.get('italic'):
+        text_html = f'<i>{text_html}</i>'
 
-    if sdoc_json.get("strikethrough"):
+    if sdoc_json.get('strikethrough'):
         text_html = f'<span style="text-decoration: line-through;">{text_html}</span>'
 
-    if sdoc_json.get("superscript"):
-        text_html = f"<sup>{text_html}</sup>"
+    if sdoc_json.get('superscript'):
+        text_html = f'<sup>{text_html}</sup>'
 
-    if sdoc_json.get("subscript"):
-        text_html = f"<sub>{text_html}</sub>"
+    if sdoc_json.get('subscript'):
+        text_html = f'<sub>{text_html}</sub>'
 
     html = f"""
     <span data-slate-node="text">
@@ -3333,315 +3039,163 @@ def render_text(
 
 
 # recursive
-def render_node(
-    node,
-    doc_uuid="",
-    parent_id="",
-    publish_url="",
-    page_id_name_dict={},
-    image_root_url="",
-):
+def render_node(node, doc_uuid='', parent_id='', publish_url='',
+                page_id_name_dict={}, image_root_url=''):
 
-    if "text" in node:
-        return render_text(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-        )
+    if 'text' in node:
+        return render_text(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                           publish_url=publish_url, page_id_name_dict=page_id_name_dict)
 
-    node_type = node.get("type")
+    node_type = node.get('type')
 
-    if node_type == "table":
-        return render_table(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-            image_root_url=image_root_url,
-        )
+    if node_type == 'table':
+        return render_table(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                            publish_url=publish_url, page_id_name_dict=page_id_name_dict,
+                            image_root_url=image_root_url)
 
-    if node_type == "table_row":
-        return render_table_row(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-            image_root_url=image_root_url,
-        )
+    if node_type == 'table_row':
+        return render_table_row(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                                publish_url=publish_url, page_id_name_dict=page_id_name_dict,
+                                image_root_url=image_root_url)
 
-    if node_type == "table_cell":
-        return render_table_cell(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-            image_root_url=image_root_url,
-        )
+    if node_type == 'table_cell':
+        return render_table_cell(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                                 publish_url=publish_url, page_id_name_dict=page_id_name_dict,
+                                 image_root_url=image_root_url)
 
-    if node_type == "link":
-        return render_link(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-            image_root_url=image_root_url,
-        )
+    if node_type == 'link':
+        return render_link(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                           publish_url=publish_url, page_id_name_dict=page_id_name_dict,
+                           image_root_url=image_root_url)
 
-    if node_type == "file_link":
-        return render_file_link(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-        )
+    if node_type == 'file_link':
+        return render_file_link(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                                publish_url=publish_url, page_id_name_dict=page_id_name_dict)
 
-    if node_type == "wiki_link":
-        return render_wiki_link(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-        )
+    if node_type == 'wiki_link':
+        return render_wiki_link(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                                publish_url=publish_url, page_id_name_dict=page_id_name_dict)
 
-    if node_type == "image_block":
-        return render_image_block(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-            image_root_url=image_root_url,
-        )
+    if node_type == 'image_block':
+        return render_image_block(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                                  publish_url=publish_url, page_id_name_dict=page_id_name_dict,
+                                  image_root_url=image_root_url)
 
-    if node_type == "image":
-        return render_image(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-            image_root_url=image_root_url,
-        )
+    if node_type == 'image':
+        return render_image(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                            publish_url=publish_url,
+                            page_id_name_dict=page_id_name_dict,
+                            image_root_url=image_root_url)
 
-    if node_type == "column":
-        return render_column(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-            image_root_url=image_root_url,
-        )
+    if node_type == 'column':
+        return render_column(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                             publish_url=publish_url, page_id_name_dict=page_id_name_dict,
+                             image_root_url=image_root_url)
 
-    if node_type == "multi_column":
-        return render_multi_column(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-            image_root_url=image_root_url,
-        )
+    if node_type == 'multi_column':
+        return render_multi_column(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                                   publish_url=publish_url, page_id_name_dict=page_id_name_dict,
+                                   image_root_url=image_root_url)
 
-    if node_type == "callout":
-        return render_callout(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-            image_root_url=image_root_url,
-        )
+    if node_type == 'callout':
+        return render_callout(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                              publish_url=publish_url, page_id_name_dict=page_id_name_dict,
+                              image_root_url=image_root_url)
 
-    if node_type == "code_block":
-        return render_code_block(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-            image_root_url=image_root_url,
-        )
+    if node_type == 'code_block':
+        return render_code_block(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                                 publish_url=publish_url, page_id_name_dict=page_id_name_dict,
+                                 image_root_url=image_root_url)
 
-    if node_type == "video":
-        return render_video(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-        )
+    if node_type == 'video':
+        return render_video(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                            publish_url=publish_url, page_id_name_dict=page_id_name_dict)
 
-    if node_type == "check_list_item":
-        return render_check_list(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-            image_root_url=image_root_url,
-        )
+    if node_type == 'check_list_item':
+        return render_check_list(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                                 publish_url=publish_url, page_id_name_dict=page_id_name_dict,
+                                 image_root_url=image_root_url)
 
-    if node_type == "ordered_list":
-        return render_ordered_list(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-            image_root_url=image_root_url,
-        )
+    if node_type == 'ordered_list':
+        return render_ordered_list(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                                   publish_url=publish_url, page_id_name_dict=page_id_name_dict,
+                                   image_root_url=image_root_url)
 
-    if node_type == "unordered_list":
-        return render_unordered_list(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-            image_root_url=image_root_url,
-        )
+    if node_type == 'unordered_list':
+        return render_unordered_list(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                                     publish_url=publish_url, page_id_name_dict=page_id_name_dict,
+                                     image_root_url=image_root_url)
 
-    if node_type == "list_item":
-        return render_list_item(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-            image_root_url=image_root_url,
-        )
+    if node_type == 'list_item':
+        return render_list_item(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                                publish_url=publish_url, page_id_name_dict=page_id_name_dict,
+                                image_root_url=image_root_url)
 
-    if node_type in ["header1", "header2", "header3", "header4", "header5", "header6"]:
-        return render_header(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-            image_root_url=image_root_url,
-        )
+    if node_type in ['header1', 'header2', 'header3', 'header4', 'header5', 'header6']:
+        return render_header(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                             publish_url=publish_url, page_id_name_dict=page_id_name_dict,
+                             image_root_url=image_root_url)
 
-    if node_type == "toggle_header":
-        return render_toggle_header(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-            image_root_url=image_root_url,
-        )
+    if node_type == 'toggle_header':
+        return render_toggle_header(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                                    publish_url=publish_url, page_id_name_dict=page_id_name_dict,
+                                    image_root_url=image_root_url)
 
-    if node_type in [
-        "toggle_header1",
-        "toggle_header2",
-        "toggle_header3",
-        "toggle_header4",
-        "toggle_header5",
-        "toggle_header6",
-    ]:
-        return render_toggle_header_row(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-            image_root_url=image_root_url,
-        )
+    if node_type in ['toggle_header1', 'toggle_header2', 'toggle_header3',
+                     'toggle_header4', 'toggle_header5', 'toggle_header6']:
+        return render_toggle_header_row(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                                        publish_url=publish_url, page_id_name_dict=page_id_name_dict,
+                                        image_root_url=image_root_url)
 
-    if node_type == "toggle_content":
-        return render_toggle_content(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-            image_root_url=image_root_url,
-        )
+    if node_type == 'toggle_content':
+        return render_toggle_content(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                                     publish_url=publish_url, page_id_name_dict=page_id_name_dict,
+                                     image_root_url=image_root_url)
 
-    if node_type == "paragraph":
-        return render_paragraph(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-            image_root_url=image_root_url,
-        )
+    if node_type == 'paragraph':
+        return render_paragraph(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                                publish_url=publish_url, page_id_name_dict=page_id_name_dict,
+                                image_root_url=image_root_url)
 
-    if node_type == "embed_link":
-        return render_embed_link(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-        )
+    if node_type == 'embed_link':
+        return render_embed_link(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                                 publish_url=publish_url, page_id_name_dict=page_id_name_dict)
 
-    if node_type == "formula":
-        return render_formula(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-        )
+    if node_type == 'formula':
+        return render_formula(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                              publish_url=publish_url, page_id_name_dict=page_id_name_dict)
 
-    if node_type == "blockquote":
-        return render_blockquote(
-            node,
-            doc_uuid=doc_uuid,
-            parent_id=parent_id,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-            image_root_url=image_root_url,
-        )
+    if node_type == 'blockquote':
+        return render_blockquote(node, doc_uuid=doc_uuid, parent_id=parent_id,
+                                 publish_url=publish_url, page_id_name_dict=page_id_name_dict,
+                                 image_root_url=image_root_url)
 
     # TODO
-    children = node.get("children", [])
-    return "".join(
-        render_node(
-            child,
-            doc_uuid=doc_uuid,
-            parent_id=node.get("id", ""),
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-            image_root_url=image_root_url,
-        )
+    children = node.get('children', [])
+    return ''.join(
+        render_node(child, doc_uuid=doc_uuid, parent_id=node.get('id', ''),
+                    publish_url=publish_url, page_id_name_dict=page_id_name_dict,
+                    image_root_url=image_root_url)
         for child in children
     )
 
 
-def sdoc2html(
-    sdoc_str, doc_uuid="", publish_url="", page_id_name_dict={}, image_root_url=""
-):
+def sdoc2html(sdoc_str, doc_uuid='', publish_url='',
+              page_id_name_dict={}, image_root_url=''):
 
     if isinstance(sdoc_str, dict):
         doc = sdoc_str
     else:
         doc = json.loads(sdoc_str)
 
-    elements = doc.get("elements", [])
+    elements = doc.get('elements', [])
     if not elements:
-        elements = doc.get("children", [])
+        elements = doc.get('children', [])
 
-    html = "".join(
-        render_node(
-            element,
-            doc_uuid=doc_uuid,
-            publish_url=publish_url,
-            page_id_name_dict=page_id_name_dict,
-            image_root_url=image_root_url,
-        )
-        for element in elements
-    )
+    html = "".join(render_node(element,
+                               doc_uuid=doc_uuid,
+                               publish_url=publish_url,
+                               page_id_name_dict=page_id_name_dict,
+                               image_root_url=image_root_url) for element in elements)
 
     return html
