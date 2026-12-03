@@ -44,6 +44,14 @@ TABLE_ALTERNATE_HIGHLIGHT_CLASS_MAP = {
 }
 
 
+CALLOUT_ICON_MAP = {
+    "trumpet": "📢",
+    "bulb": "💡",
+    "prohibited": "🚫",
+    "warning": "⚠️",
+}
+
+
 PYGMENTS_LANGUAGE_MAP = {
     "plaintext": "text",
     "bash": "bash",
@@ -1585,6 +1593,15 @@ def render_callout(
     background_color = escape_html(sdoc_json["style"]["background_color"])
     inline_style = f"background-color: {background_color}; border-color: transparent;"
 
+    icon_name = sdoc_json.get("callout_icon")
+    emoji = CALLOUT_ICON_MAP.get(icon_name) if isinstance(icon_name, str) else None
+    icon_html = ""
+    if emoji:
+        icon_html = f"""
+            <div class="callout-icon">
+                <span class="sdoc-emoji {escape_html(icon_name)}">{emoji}</span>
+            </div>"""
+
     children_html = indent_html(
         "".join(
             render_node(
@@ -1593,7 +1610,6 @@ def render_callout(
                 parent_id=ele_id,
                 publish_url=publish_url,
                 page_id_name_dict=page_id_name_dict,
-                image_root_url=image_root_url,
             )
             for child in sdoc_json.get("children", [])
         )
@@ -1608,7 +1624,7 @@ def render_callout(
     >
         <div
             class="sdoc-callout-container"
-            style="{inline_style}">
+            style="{inline_style}">{icon_html}
             <div class="callout-content">
                 {children_html}
             </div>

@@ -177,7 +177,27 @@ class TestSdocToHtml(unittest.TestCase):
 
         self.assertIn('data-id="QyvTKJHeQL67jv7xfMFvPg"', html)
         self.assertIn('background-color: #fef7e0; border-color: transparent;', html)
+        self.assertNotIn('class="callout-icon"', html)
         self.assertIn('callout 3', html)
+
+    def test_render_callout_with_icon(self):
+        callout = self.get_node_by_type('callout')
+
+        for icon_name, emoji in (
+            ('trumpet', '📢'),
+            ('bulb', '💡'),
+            ('prohibited', '🚫'),
+            ('warning', '⚠️'),
+        ):
+            with self.subTest(icon=icon_name):
+                html = html_converter.render_node({**callout, 'callout_icon': icon_name})
+
+                self.assertRegex(html, (
+                    r'<div class="callout-icon">\s*'
+                    f'<span class="sdoc-emoji {icon_name}">{emoji}</span>'
+                    r'\s*</div>\s*<div class="callout-content">'
+                ))
+                self.assertIn('callout 3', html)
 
     def test_render_code_block(self):
         html = html_converter.render_code_block(self.get_node_by_type('code_block'))
