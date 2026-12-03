@@ -33,6 +33,22 @@ HEADER_CLASS_DICT = {
 }
 
 
+TABLE_ALTERNATE_HIGHLIGHT_CLASS_MAP = {
+    'sdoc-table-header-3f495d': 'sdoc-table-body-3f495d',
+    'sdoc-table-header-2367f2': 'sdoc-table-body-2367f2',
+    'sdoc-table-header-f77d21': 'sdoc-table-body-f77d21',
+    'sdoc-table-header-0099f4': 'sdoc-table-body-0099f4',
+}
+
+
+CALLOUT_ICON_MAP = {
+    'trumpet': '📢',
+    'bulb': '💡',
+    'prohibited': '🚫',
+    'warning': '⚠️',
+}
+
+
 PYGMENTS_LANGUAGE_MAP = {
     'plaintext': 'text',
     'bash': 'bash',
@@ -960,7 +976,7 @@ def render_table_cell(sdoc_json, doc_uuid='', parent_id='', publish_url='',
     row_index = escape_html(sdoc_json.get('_row_index', 1))
     col_index = escape_html(sdoc_json.get('_col_index', 1))
     alternate_highlight = sdoc_json.get('alternate_highlight', False)
-    alternate_highlight_color = escape_html(sdoc_json.get('alternate_highlight_color', ''))
+    alternate_highlight_color = escape_html(sdoc_json.get('alternate_highlight_color') or '')
     rowspan = escape_html(sdoc_json.get('rowspan', 1))
     colspan = escape_html(sdoc_json.get('colspan', 1))
     style = sdoc_json.get('style', {})
@@ -1032,13 +1048,19 @@ def render_table_cell(sdoc_json, doc_uuid='', parent_id='', publish_url='',
             for child in sdoc_json.get('children', [])
         ))
 
-    if int(row_index) % 2 == 0:
-        alternate_highlight_color = ''
+    highlight_class = ''
+    if alternate_highlight:
+        if row_index == '1':
+            highlight_class = alternate_highlight_color
+        elif int(row_index) % 2 == 1:
+            highlight_class = TABLE_ALTERNATE_HIGHLIGHT_CLASS_MAP.get(alternate_highlight_color, '')
+
+    cell_class = f'table-cell {highlight_class}' if highlight_class else 'table-cell'
 
     html = f"""
     <div
         data-slate-node="element"
-        class="table-cell {alternate_highlight_color}"
+        class="{cell_class}"
         data-id="{ele_id}"
         style="{inline_style}"
     >
@@ -1091,8 +1113,8 @@ def render_table_row(sdoc_json, doc_uuid='', parent_id='', publish_url='',
     """
 
     ele_id = escape_html(sdoc_json['id'])
-    row_index = escape_html(sdoc_json.get('_row_index', 1))
-    alternate_highlight = escape_html(sdoc_json.get('alternate_highlight', False))
+    row_index = sdoc_json.get('_row_index', 1)
+    alternate_highlight = sdoc_json.get('alternate_highlight', False)
     alternate_highlight_color = sdoc_json.get('alternate_highlight_color', '')
 
     cell_html = []
@@ -1477,9 +1499,18 @@ def render_callout(sdoc_json, doc_uuid='', parent_id='', publish_url='',
     background_color = escape_html(sdoc_json['style']['background_color'])
     inline_style = f"background-color: {background_color}; border-color: transparent;"
 
+    icon_name = sdoc_json.get('callout_icon')
+    emoji = CALLOUT_ICON_MAP.get(icon_name) if isinstance(icon_name, str) else None
+    icon_html = ''
+    if emoji:
+        icon_html = f"""
+            <div class="callout-icon">
+                <span class="sdoc-emoji {escape_html(icon_name)}">{emoji}</span>
+            </div>"""
+
     children_html = indent_html("".join(
         render_node(child, doc_uuid=doc_uuid, parent_id=ele_id, publish_url=publish_url,
-                    page_id_name_dict=page_id_name_dict, image_root_url=image_root_url)
+                    page_id_name_dict=page_id_name_dict)
         for child in sdoc_json.get('children', [])
     ))
 
@@ -1492,7 +1523,7 @@ def render_callout(sdoc_json, doc_uuid='', parent_id='', publish_url='',
     >
         <div
             class="sdoc-callout-container"
-            style="{inline_style}">
+            style="{inline_style}">{icon_html}
             <div class="callout-content">
                 {children_html}
             </div>

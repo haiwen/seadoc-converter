@@ -1,5 +1,6 @@
 import os
 import json
+import re
 import unittest
 from copy import deepcopy
 from unittest.mock import patch
@@ -123,6 +124,37 @@ class TestSdocToHtml(unittest.TestCase):
         self.assertIn('grid-template-columns: 209px 209px 209px 209px;', html)
         self.assertIn('grid-auto-rows: minmax(42px, auto) minmax(42px, auto);', html)
 
+    def test_render_table_alternate_highlight(self):
+        table = {
+            'id': 'table-id',
+            'columns': [{'width': 120}],
+            'children': [
+                {
+                    'id': f'row-{index}',
+                    'type': 'table_row',
+                    'children': [{'id': f'cell-{index}', 'type': 'table_cell'}],
+                }
+                for index in range(1, 6)
+            ],
+            'ui': {'alternate_highlight': True},
+        }
+
+        for color in ('3f495d', '2367f2', 'f77d21', '0099f4'):
+            with self.subTest(color=color):
+                table['ui']['alternate_highlight_color'] = f'sdoc-table-header-{color}'
+                html = html_converter.render_table(table)
+                self.assertEqual(re.findall(r'class="(table-cell[^"]*)"', html), [
+                    f'table-cell sdoc-table-header-{color}',
+                    'table-cell',
+                    f'table-cell sdoc-table-body-{color}',
+                    'table-cell',
+                    f'table-cell sdoc-table-body-{color}',
+                ])
+
+        table['ui']['alternate_highlight'] = False
+        html = html_converter.render_table(table)
+        self.assertEqual(re.findall(r'class="(table-cell[^"]*)"', html), ['table-cell'] * 5)
+
     def test_render_column_and_multi_column(self):
         column_html = html_converter.render_column(self.get_node_by_id('Y3_oAv3bTXiMf9yr1wbJ9g'))
         multi_column_html = html_converter.render_multi_column(self.get_node_by_id('c3bI4ot9T9aedqz4-Ns2Iw'))
@@ -145,7 +177,27 @@ class TestSdocToHtml(unittest.TestCase):
 
         self.assertIn('data-id="QyvTKJHeQL67jv7xfMFvPg"', html)
         self.assertIn('background-color: #fef7e0; border-color: transparent;', html)
+        self.assertNotIn('class="callout-icon"', html)
         self.assertIn('callout 3', html)
+
+    def test_render_callout_with_icon(self):
+        callout = self.get_node_by_type('callout')
+
+        for icon_name, emoji in (
+            ('trumpet', '📢'),
+            ('bulb', '💡'),
+            ('prohibited', '🚫'),
+            ('warning', '⚠️'),
+        ):
+            with self.subTest(icon=icon_name):
+                html = html_converter.render_node({**callout, 'callout_icon': icon_name})
+
+                self.assertRegex(html, (
+                    r'<div class="callout-icon">\s*'
+                    f'<span class="sdoc-emoji {icon_name}">{emoji}</span>'
+                    r'\s*</div>\s*<div class="callout-content">'
+                ))
+                self.assertIn('callout 3', html)
 
     def test_render_code_block(self):
         html = html_converter.render_code_block(self.get_node_by_type('code_block'))
