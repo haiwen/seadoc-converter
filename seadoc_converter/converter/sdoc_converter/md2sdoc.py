@@ -11,10 +11,12 @@ from seadoc_converter.config import SEAHUB_SERVICE_URL
 import copy
 
 
-def trans_image_url_to_path(doc_uuid, image_name_url_map):
+def trans_image_url_to_path(doc_uuid, image_name_url_map, username):
     from seadoc_converter.converter.utils import gen_jwt_auth_header
     headers = gen_jwt_auth_header({
         'file_uuid': doc_uuid,
+        'username': username,
+        'purpose': 'convert-seadoc-image',
         'exp': int(time.time()) + 300,
         'is_internal': True
     })

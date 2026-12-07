@@ -23,29 +23,25 @@ logger = logging.getLogger(__name__)
 flask_app = Flask(__name__)
 
 
-def check_auth_token(req):
+def get_auth_payload(req):
     auth = req.headers.get('Authorization', '').split()
-    if not auth or auth[0].lower() != 'token' or len(auth) != 2:
-        return False
+    if len(auth) != 2 or auth[0].lower() != 'token':
+        return None
 
-    token = auth[1]
-    if not token:
-        return False
-
-    private_key = config.SEADOC_PRIVATE_KEY
     try:
-        jwt.decode(token, private_key, algorithms=['HS256'])
-    except (jwt.ExpiredSignatureError, jwt.InvalidSignatureError) as e:
-        logger.exception(e)
-        return False
+        return jwt.decode(auth[1], config.SEADOC_PRIVATE_KEY, algorithms=['HS256'])
+    except jwt.InvalidTokenError:
+        return None
 
-    return True
+
+def check_auth_token(req):
+    return get_auth_payload(req) is not None
 
 
 @flask_app.route('/api/v1/file-convert/', methods=['POST'])
 def convert_markdown_to_sdoc():
-    is_valid = check_auth_token(request)
-    if not is_valid:
+    claims = get_auth_payload(request)
+    if claims is None:
         return {'error_msg': 'Permission denied'}, 403
     try:
         data = json.loads(request.data)
@@ -62,6 +58,14 @@ def convert_markdown_to_sdoc():
     extension = Path(path).suffix
     if extension not in ['.md', '.sdoc', '.docx']:
         return {'error_msg': 'path invalid.'}, 400
+
+    if extension == '.md' and src_type == 'markdown' and dst_type == 'sdoc':
+        if (claims.get('purpose') != 'file-convert' or not claims.get('exp')
+                or not isinstance(username, str) or not username.strip()
+                or username != claims.get('username')
+                or not isinstance(doc_uuid, str) or not doc_uuid
+                or doc_uuid != claims.get('file_uuid')):
+            return {'error_msg': 'Permission denied'}, 403
 
     download_url = data.get('download_url')
     upload_url = data.get('upload_url')
@@ -112,7 +116,7 @@ def convert_markdown_to_sdoc():
             return {'error_msg': 'Failed to upload converted file.'}, 500
 
         if image_name_url_map:
-            success, error_msg = trans_image_url_to_path(doc_uuid, image_name_url_map)
+            success, error_msg = trans_image_url_to_path(doc_uuid, image_name_url_map, username)
             if error_msg:
                 logger.error(error_msg)
 
