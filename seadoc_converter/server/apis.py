@@ -24,8 +24,7 @@ flask_app = Flask(__name__)
 
 @flask_app.route('/api/v1/file-convert/', methods=['POST'])
 def convert_markdown_to_sdoc():
-    is_valid = check_auth_token(request)
-    if not is_valid:
+    if not check_auth_token(request):
         return {'error_msg': 'Permission denied'}, 403
     try:
         data = json.loads(request.data)
@@ -50,8 +49,11 @@ def convert_markdown_to_sdoc():
     if (payload is None or not payload.get('output_path') or not payload.get('doc_uuid')
             or payload['doc_uuid'] != doc_uuid):
         return {'error_msg': 'Permission denied'}, 403
+    # The file grant binds the callback identity to the conversion document.
     doc_uuid = payload['doc_uuid']
     username = payload['username']
+    if not isinstance(username, str) or not username.strip():
+        return {'error_msg': 'Permission denied'}, 403
 
     if extension == '.docx':
         file_content = seahub_api.get_file_content(file_token)
@@ -88,7 +90,7 @@ def convert_markdown_to_sdoc():
             return {'error_msg': 'Failed to upload converted file.'}, 500
 
         if image_name_url_map:
-            success, error_msg = trans_image_url_to_path(doc_uuid, image_name_url_map)
+            success, error_msg = trans_image_url_to_path(doc_uuid, image_name_url_map, username)
             if error_msg:
                 logger.error(error_msg)
 
