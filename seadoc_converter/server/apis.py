@@ -3,9 +3,9 @@ import jwt
 import json
 import logging
 import requests
-import shutil
 from io import BytesIO
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.parse import quote
 from zipfile import ZipFile
 
@@ -379,31 +379,18 @@ def confluence_to_wiki():
         return {'error_msg': 'path invalid.'}, 400
 
     try:
-        extract_dir = '/tmp/wiki'
-        space_dir = os.path.join(extract_dir, space_key)
-        zip_file_path = os.path.join(extract_dir, filename)
-        if not os.path.exists(extract_dir):
-            os.mkdir(extract_dir)
-        # Deploy on two machines
-        is_same_machine = True
-        if not os.path.exists(space_dir):
-            os.mkdir(space_dir)
-            is_same_machine = False
-            response = requests.get(download_url)
-            with ZipFile(BytesIO(response.content), 'r') as zip_ref:
-                zip_ref.extractall(space_dir)
+        with TemporaryDirectory(prefix='confluence-convert-') as space_dir:
+            try:
+                response = requests.get(download_url)
+                response.raise_for_status()
+                with ZipFile(BytesIO(response.content), 'r') as zip_ref:
+                    zip_ref.extractall(space_dir)
+            except Exception as e:
+                logger.exception(e)
+                return {'error_msg': 'Failed to download or extract confluence content.'}, 500
 
-    except Exception as e:
-        logger.exception(e)
-        return {'error_msg': 'Failed to download or extract confluence content.'}, 500
-    try:
-        cf_id_to_cf_title_map = process_zip_file(space_dir, seafile_server_url, username, upload_url)
+            cf_id_to_cf_title_map = process_zip_file(space_dir, seafile_server_url, username, upload_url)
     except Exception as e:
         logger.exception(e)
         return {'error_msg': 'Failed to process confluence content.'}, 500
-    finally:
-        if not is_same_machine:
-            shutil.rmtree(space_dir)
-        if os.path.exists(zip_file_path):
-            os.remove(zip_file_path)
     return {'cf_id_to_cf_title_map': cf_id_to_cf_title_map}, 200
