@@ -174,12 +174,13 @@ def md_to_sdoc(md_file, sdoc_output_dir, username):
     image_name_url_map = {}
     with open(md_file_path, 'r') as md:
         sdoc_content = md2sdoc(md.read(), username=username, image_name_url_map=image_name_url_map)
+    # Confluence attachments are uploaded by seafevents under their original names.
     elements = list(sdoc_content['elements'])
     while elements:
         element = elements.pop()
         if element.get('type') == 'image':
-            image_name = element['data']['src'].lstrip('/')
-            element['data']['src'] = image_name_url_map[image_name]
+            src = element['data']['src']
+            element['data']['src'] = image_name_url_map.get(src.lstrip('/'), src)
         elements.extend(element.get('children', []))
     with open(sdoc_file, 'w', encoding='utf-8') as f:
         f.write(json.dumps(sdoc_content))
