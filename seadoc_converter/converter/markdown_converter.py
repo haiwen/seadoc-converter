@@ -231,7 +231,7 @@ def _handle_link_dom(link_json):
     return res
 
 
-# 7 pagragh
+# 7 paragraph
 def _handle_pagragh_dom(pagragh_json, doc_uuid=''):
     output = ''
     for child in pagragh_json['children']:

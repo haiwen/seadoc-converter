@@ -14,7 +14,7 @@ class SdocOperationLogCleaner(object):
 
     def start(self):
         if not self.is_enabled():
-            logging.warning('Can not scan repo old files auto del days: it is not enabled!')
+            logging.warning('Cannot start sdoc operation log cleaner: it is not enabled!')
             return
 
         logging.info('sdoc operation log cleaner is started, interval = %s sec', self._interval)
@@ -50,7 +50,7 @@ class SdocOperationLogCleanerTimer(Thread):
                     with open(self._logfile, 'a') as fp:
                         run(cmd, cwd=SDOC_SERVER_DIR, output=fp)
                 except Exception as e:
-                    logging.exception('error when clean sdoc operation log: %s', e)
+                    logging.exception('error when cleaning sdoc operation log: %s', e)
 
     def cancel(self):
         self.finished.set()

@@ -82,7 +82,7 @@ def sdoc2docx(file_content_json, file_uuid, username, file_token=None):
             c.set(docx.oxml.shared.qn('w:val'), color)
             rPr.append(c)
 
-        # Join all the xml elements together add add the required text to the w:r element
+        # Join all the xml elements together and add the required text to the w:r element
         new_run.append(rPr)
         new_run.text = display_text
         hyperlink.append(new_run)
