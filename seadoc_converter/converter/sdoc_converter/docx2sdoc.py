@@ -355,7 +355,7 @@ def parse_alignment(block):
 
 def docx2sdoc(docx, username, docx_uuid):
     children_list = []
-    # Fix according to: https://github.com/python-openxml/python-docx/issues/1105s
+    # Fix according to: https://github.com/python-openxml/python-docx/issues/1105
     _SerializedRelationships.load_from_xml = load_from_xml_v2
     try:
         check_docx_sizes(BytesIO(docx), config.DOCX_MAX_MEMBER_SIZE,
